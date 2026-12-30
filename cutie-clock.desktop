@@ -1,0 +1,12 @@
+#!/usr/bin/env xdg-open
+[Desktop Entry]
+Version=1.2
+Type=Application
+Name=Clock
+Exec=/usr/bin/cutie-clock
+TryExec=/usr/bin/cutie-clock
+Icon=cutie-clock
+Terminal=false
+StartupNotify=false
+Comment=Clock, alarm, stopwatch, and timer for Cutie Shell
+Categories=Utility;Clock;

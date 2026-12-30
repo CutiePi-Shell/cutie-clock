@@ -1,0 +1,11 @@
+<RCC>
+    <qresource prefix="/">
+        <file>main.qml</file>
+        <file>Card.qml</file>
+        <file>ClockPage.qml</file>
+        <file>AlarmPage.qml</file>
+        <file>StopwatchPage.qml</file>
+        <file>TimerPage.qml</file>
+        <file>AlarmRingingOverlay.qml</file>
+    </qresource>
+</RCC>
