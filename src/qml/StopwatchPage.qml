@@ -2,7 +2,7 @@ import Cutie
 import QtQuick
 import QtQuick.Layouts
 
-CutiePage {
+Item {
     id: stopwatchPage
 
     property bool running: false
@@ -31,52 +31,138 @@ CutiePage {
         }
     }
 
-    Flickable {
+    ColumnLayout {
         anchors.fill: parent
-        contentHeight: mainColumn.height + 40
-        clip: true
+        spacing: 0
 
-        Column {
-            id: mainColumn
-            width: parent.width
-            spacing: 20
+        CutiePageHeader {
+            Layout.fillWidth: true
+            title: qsTr("Stopwatch")
+        }
 
-            CutiePageHeader {
-                width: parent.width
-                title: qsTr("Stopwatch")
-            }
+        // Main readout + optional laps list
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
 
-            Card {
-                spacing: 18
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 20
+                anchors.rightMargin: 20
+                spacing: 16
 
-                CutieLabel {
-                    text: stopwatchPage.formatElapsed(stopwatchPage.elapsedMs)
-                    font.pixelSize: 48
-                    font.bold: true
-                    Layout.alignment: Qt.AlignHCenter
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: stopwatchPage.laps.length === 0
+                    Layout.preferredHeight: stopwatchPage.laps.length > 0 ? 110 : 0
+
+                    CutieLabel {
+                        anchors.centerIn: parent
+                        text: stopwatchPage.formatElapsed(stopwatchPage.elapsedMs)
+                        font.pixelSize: 58
+                        font.weight: Font.Normal
+                    }
                 }
 
-                RowLayout {
+                // Scrollable laps list when laps are recorded
+                Flickable {
+                    visible: stopwatchPage.laps.length > 0
                     Layout.fillWidth: true
-                    spacing: 10
+                    Layout.fillHeight: true
+                    contentHeight: lapsCol.implicitHeight + 16
+                    clip: true
 
-                    CutieButton {
-                        Layout.fillWidth: true
-                        text: stopwatchPage.running ? qsTr("Pause") : qsTr("Start")
-                        onClicked: {
-                            if (stopwatchPage.running) {
-                                stopwatchPage.running = false
-                            } else {
-                                stopwatchPage.lastTickMs = Date.now()
-                                stopwatchPage.running = true
+                    Column {
+                        id: lapsCol
+                        width: parent.width
+                        spacing: 8
+
+                        Repeater {
+                            model: stopwatchPage.laps
+
+                            Card {
+                                padding: 14
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+
+                                    CutieLabel {
+                                        text: qsTr("Lap %1").arg(modelData.number)
+                                        font.pixelSize: 14
+                                        opacity: 0.65
+                                        Layout.fillWidth: true
+                                    }
+
+                                    CutieLabel {
+                                        text: modelData.time
+                                        font.pixelSize: 17
+                                        font.bold: true
+                                    }
+                                }
                             }
                         }
                     }
+                }
+            }
+        }
 
-                    CutieButton {
-                        Layout.fillWidth: true
-                        text: stopwatchPage.running ? qsTr("Lap") : qsTr("Reset")
-                        enabled: stopwatchPage.elapsedMs > 0
+        // Bottom circular/pill controls (matching reference)
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 112
+
+            // Idle: single centered wide pill Play button
+            Rectangle {
+                visible: stopwatchPage.elapsedMs === 0 && !stopwatchPage.running
+                width: 128
+                height: 60
+                radius: 30
+                anchors.centerIn: parent
+                color: Atmosphere.primaryColor
+                border.color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.12)
+                border.width: 1
+
+                Text {
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: 2
+                    text: "▶"
+                    font.pixelSize: 22
+                    color: Atmosphere.accentColor
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        stopwatchPage.lastTickMs = Date.now()
+                        stopwatchPage.running = true
+                    }
+                }
+            }
+
+            // Active or paused: two circular buttons side by side
+            Row {
+                visible: stopwatchPage.elapsedMs > 0 || stopwatchPage.running
+                anchors.centerIn: parent
+                spacing: 72
+
+                // Left button: Lap (when running) or Reset/Stop (when paused)
+                Rectangle {
+                    width: 64
+                    height: 64
+                    radius: 32
+                    color: Atmosphere.primaryColor
+                    border.color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.12)
+                    border.width: 1
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: stopwatchPage.running ? "⚑" : "■"
+                        font.pixelSize: stopwatchPage.running ? 22 : 20
+                        color: Atmosphere.accentColor
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
                         onClicked: {
                             if (stopwatchPage.running) {
                                 var updated = stopwatchPage.laps.slice()
@@ -92,35 +178,33 @@ CutiePage {
                         }
                     }
                 }
-            }
 
-            Card {
-                visible: stopwatchPage.laps.length > 0
-                spacing: 10
+                // Right button: Pause (when running) or Play/Resume (when paused)
+                Rectangle {
+                    width: 64
+                    height: 64
+                    radius: 32
+                    color: Atmosphere.primaryColor
+                    border.color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.12)
+                    border.width: 1
 
-                CutieLabel {
-                    text: qsTr("Laps")
-                    font.pixelSize: 16
-                    font.bold: true
-                }
+                    Text {
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: stopwatchPage.running ? 0 : 2
+                        text: stopwatchPage.running ? "⏸" : "▶"
+                        font.pixelSize: 22
+                        color: Atmosphere.accentColor
+                    }
 
-                Repeater {
-                    model: stopwatchPage.laps
-
-                    RowLayout {
-                        Layout.fillWidth: true
-
-                        CutieLabel {
-                            text: qsTr("Lap %1").arg(modelData.number)
-                            font.pixelSize: 14
-                            opacity: 0.75
-                            Layout.fillWidth: true
-                        }
-
-                        CutieLabel {
-                            text: modelData.time
-                            font.pixelSize: 16
-                            font.bold: true
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            if (stopwatchPage.running) {
+                                stopwatchPage.running = false
+                            } else {
+                                stopwatchPage.lastTickMs = Date.now()
+                                stopwatchPage.running = true
+                            }
                         }
                     }
                 }

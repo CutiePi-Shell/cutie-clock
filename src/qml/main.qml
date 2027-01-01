@@ -1,6 +1,7 @@
 import Cutie
 import Cutie.Clock
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 CutieWindow {
@@ -8,100 +9,184 @@ CutieWindow {
     width: 400
     height: 800
     visible: true
+    allowSplitLayout: false
     title: qsTr("Clock")
 
-    property date now: new Date()
+    property bool use24Hour: false
 
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        onTriggered: mainWindow.now = new Date()
-    }
-
-    property var pages: [
-        {
-            text: qsTr("Clock"),
-            subText: qsTr("Current time and date"),
-            icon: "preferences-system-time-symbolic",
-            componentPath: "ClockPage.qml"
-        },
-        {
-            text: qsTr("Alarm"),
-            subText: qsTr("Wakes device %1s early via D-Bus").arg(AlarmManager.wakeLeadSeconds),
-            icon: "alarm-symbolic",
-            componentPath: "AlarmPage.qml"
-        },
-        {
-            text: qsTr("Stopwatch"),
-            subText: qsTr("Measure elapsed time and laps"),
-            icon: "chronometer-symbolic",
-            componentPath: "StopwatchPage.qml"
-        },
-        {
-            text: qsTr("Timer"),
-            subText: qsTr("Countdown with alert"),
-            icon: "preferences-system-time-symbolic",
-            componentPath: "TimerPage.qml"
-        }
+    readonly property var tabs: [
+        { label: qsTr("Alarm"), icon: "alarm-symbolic" },
+        { label: qsTr("Clock"), icon: "preferences-system-time-symbolic" },
+        { label: qsTr("Stopwatch"), icon: "chronometer-symbolic" },
+        { label: qsTr("Timer"), icon: "hourglass-symbolic" }
     ]
 
     initialPage: CutiePage {
         width: mainWindow.width
         height: mainWindow.height
 
-        Flickable {
+        ColumnLayout {
             anchors.fill: parent
-            contentHeight: rootColumn.height + 32
-            clip: true
+            spacing: 0
 
-            Column {
-                id: rootColumn
-                width: parent.width
-                spacing: 16
+            // Swipeable tab pages (kept alive so Stopwatch & Timer keep running across tabs)
+            SwipeView {
+                id: tabSwipeView
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: 0
+                clip: true
 
-                CutiePageHeader {
-                    width: parent.width
-                    title: mainWindow.title
+                AlarmPage {
+                    use24Hour: mainWindow.use24Hour
                 }
 
-                // Live time summary card at the top of the home screen
-                Card {
-                    spacing: 4
-
-                    CutieLabel {
-                        text: Qt.formatTime(mainWindow.now, "HH:mm:ss")
-                        font.pixelSize: 44
-                        font.bold: true
-                        Layout.alignment: Qt.AlignHCenter
-                    }
-
-                    CutieLabel {
-                        text: Qt.formatDate(mainWindow.now, "dddd, MMM d, yyyy")
-                        font.pixelSize: 14
-                        opacity: 0.75
-                        Layout.alignment: Qt.AlignHCenter
-                    }
+                ClockPage {
+                    use24Hour: mainWindow.use24Hour
+                    onToggle24Hour: mainWindow.use24Hour = !mainWindow.use24Hour
                 }
 
-                // Navigation list (same pattern as cutie-settings)
-                Column {
-                    width: parent.width
+                StopwatchPage {}
+
+                TimerPage {}
+            }
+
+            // Thin divider above bottom navigation bar
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.1)
+            }
+
+            // Bottom 4-tab navigation bar
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 68
+                color: Qt.alpha(Qt.color(Atmosphere.primaryAlphaColor), 0.65)
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    spacing: 0
 
                     Repeater {
-                        model: mainWindow.pages
+                        model: mainWindow.tabs
 
-                        CutieListItem {
-                            text: modelData.text
-                            subText: modelData.subText
-                            icon.name: modelData.icon
-                            icon.color: Atmosphere.textColor
+                        Item {
+                            id: tabItem
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
 
-                            onClicked: {
-                                var comp = Qt.createComponent(modelData.componentPath)
-                                if (comp.status === Component.Ready) {
-                                    mainWindow.pageStack.push(comp, {})
+                            readonly property bool active: tabSwipeView.currentIndex === index
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 4
+
+                                // Icon rendered cleanly via QML Canvas/text fallback + theme icon
+                                Item {
+                                    width: 24
+                                    height: 24
+                                    anchors.horizontalCenter: parent.horizontalCenter
+
+                                    Image {
+                                        id: tabIcon
+                                        anchors.fill: parent
+                                        source: "image://icon/" + modelData.icon
+                                        sourceSize: Qt.size(24, 24)
+                                        fillMode: Image.PreserveAspectFit
+                                        opacity: tabItem.active ? 1.0 : 0.42
+                                        visible: status === Image.Ready
+                                    }
+
+                                    // Clean geometric fallback if icon theme lacks one of the symbolic names
+                                    Canvas {
+                                        id: fallbackIcon
+                                        anchors.fill: parent
+                                        visible: tabIcon.status !== Image.Ready
+                                        opacity: tabItem.active ? 1.0 : 0.42
+
+                                        onVisibleChanged: if (visible) requestPaint()
+                                        Connections {
+                                            target: tabItem
+                                            function onActiveChanged() { fallbackIcon.requestPaint() }
+                                        }
+
+                                        onPaint: {
+                                            var ctx = getContext("2d")
+                                            ctx.reset()
+                                            var c = Atmosphere.textColor
+                                            ctx.strokeStyle = c
+                                            ctx.fillStyle = c
+                                            ctx.lineWidth = 2
+                                            ctx.lineCap = "round"
+                                            ctx.lineJoin = "round"
+
+                                            if (index === 0) {
+                                                // Alarm
+                                                ctx.beginPath()
+                                                ctx.arc(12, 13, 7.5, 0, Math.PI * 2)
+                                                ctx.stroke()
+                                                ctx.beginPath()
+                                                ctx.moveTo(12, 9)
+                                                ctx.lineTo(12, 13)
+                                                ctx.lineTo(15, 14.5)
+                                                ctx.moveTo(5, 5)
+                                                ctx.lineTo(7.5, 7)
+                                                ctx.moveTo(19, 5)
+                                                ctx.lineTo(16.5, 7)
+                                                ctx.stroke()
+                                            } else if (index === 1) {
+                                                // Clock
+                                                ctx.beginPath()
+                                                ctx.arc(12, 12, 8.5, 0, Math.PI * 2)
+                                                ctx.stroke()
+                                                ctx.beginPath()
+                                                ctx.moveTo(12, 7.5)
+                                                ctx.lineTo(12, 12)
+                                                ctx.lineTo(15.5, 14)
+                                                ctx.stroke()
+                                            } else if (index === 2) {
+                                                // Stopwatch
+                                                ctx.beginPath()
+                                                ctx.arc(12, 13.5, 7.5, 0, Math.PI * 2)
+                                                ctx.stroke()
+                                                ctx.beginPath()
+                                                ctx.moveTo(9.5, 3.5)
+                                                ctx.lineTo(14.5, 3.5)
+                                                ctx.moveTo(12, 13.5)
+                                                ctx.lineTo(12, 9)
+                                                ctx.stroke()
+                                            } else {
+                                                // Timer (hourglass)
+                                                ctx.beginPath()
+                                                ctx.moveTo(7, 4)
+                                                ctx.lineTo(17, 4)
+                                                ctx.moveTo(7, 20)
+                                                ctx.lineTo(17, 20)
+                                                ctx.moveTo(8, 4)
+                                                ctx.lineTo(16, 20)
+                                                ctx.moveTo(16, 4)
+                                                ctx.lineTo(8, 20)
+                                                ctx.stroke()
+                                            }
+                                        }
+                                    }
                                 }
+
+                                CutieLabel {
+                                    text: modelData.label
+                                    font.pixelSize: 11
+                                    font.bold: tabItem.active
+                                    opacity: tabItem.active ? 1.0 : 0.48
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: tabSwipeView.currentIndex = index
                             }
                         }
                     }

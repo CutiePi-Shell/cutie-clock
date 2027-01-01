@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-CutiePage {
+Item {
     id: timerPage
 
     property bool running: false
@@ -33,15 +33,6 @@ CutiePage {
         running = true
     }
 
-    function setPresetMinutes(mins) {
-        running = false
-        totalSeconds = 0
-        remainingSeconds = 0
-        hoursTumbler.currentIndex = Math.floor(mins / 60)
-        minutesTumbler.currentIndex = mins % 60
-        secondsTumbler.currentIndex = 0
-    }
-
     Timer {
         interval: 1000
         running: timerPage.running
@@ -57,172 +48,221 @@ CutiePage {
         }
     }
 
-    Flickable {
+    ColumnLayout {
         anchors.fill: parent
-        contentHeight: mainColumn.height + 40
-        clip: true
+        spacing: 0
 
-        Column {
-            id: mainColumn
-            width: parent.width
-            spacing: 20
+        CutiePageHeader {
+            Layout.fillWidth: true
+            title: qsTr("Timer")
+        }
 
-            CutiePageHeader {
-                width: parent.width
-                title: qsTr("Timer")
-            }
+        // Center area: 5-row H:M:S tumblers when idle, or large countdown when active
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
 
-            Card {
-                spacing: 16
+            // Idle: 3-column 5-row tumbler picker with vertical hairlines (matching reference)
+            RowLayout {
+                visible: !timerPage.running && timerPage.remainingSeconds === 0
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 32, 340)
+                spacing: 0
 
-                // Show countdown when active, or H:M:S tumblers when idle
-                ColumnLayout {
+                Tumbler {
+                    id: hoursTumbler
+                    model: 24
+                    visibleItemCount: 5
+                    height: 280
                     Layout.fillWidth: true
-                    spacing: 12
-                    visible: timerPage.remainingSeconds > 0 || timerPage.running
-
-                    CutieLabel {
-                        text: timerPage.formatRemaining(timerPage.remainingSeconds)
-                        font.pixelSize: 48
-                        font.bold: true
-                        Layout.alignment: Qt.AlignHCenter
-                    }
-
-                    // Simple progress bar
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 6
-                        radius: 3
-                        color: Atmosphere.secondaryAlphaColor
-                        opacity: 0.3
-
-                        Rectangle {
-                            height: parent.height
-                            radius: 3
-                            color: Atmosphere.primaryColor
-                            width: timerPage.totalSeconds > 0
-                                ? parent.width * (timerPage.remainingSeconds / timerPage.totalSeconds)
-                                : 0
-                        }
+                    delegate: Text {
+                        readonly property int dist: Math.min(
+                            Math.abs(hoursTumbler.currentIndex - index),
+                            24 - Math.abs(hoursTumbler.currentIndex - index)
+                        )
+                        text: timerPage.pad2(modelData)
+                        font.pixelSize: dist === 0 ? 44 : (dist === 1 ? 30 : 22)
+                        font.weight: dist === 0 ? Font.Normal : Font.Light
+                        opacity: dist === 0 ? 1.0 : (dist === 1 ? 0.30 : 0.12)
+                        color: Atmosphere.textColor
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        height: 56
                     }
                 }
 
                 Rectangle {
-                    visible: !timerPage.running && timerPage.remainingSeconds === 0
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: tumblerRow.implicitWidth + 24
-                    implicitHeight: tumblerRow.implicitHeight + 16
-                    color: "transparent"
-                    border.color: Atmosphere.primaryColor
-                    border.width: 2
-                    radius: 14
+                    width: 1
+                    height: 200
+                    color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.1)
+                    Layout.alignment: Qt.AlignVCenter
+                }
 
-                    RowLayout {
-                        id: tumblerRow
+                Tumbler {
+                    id: minutesTumbler
+                    model: 60
+                    currentIndex: 5
+                    visibleItemCount: 5
+                    height: 280
+                    Layout.fillWidth: true
+                    delegate: Text {
+                        readonly property int dist: Math.min(
+                            Math.abs(minutesTumbler.currentIndex - index),
+                            60 - Math.abs(minutesTumbler.currentIndex - index)
+                        )
+                        text: timerPage.pad2(modelData)
+                        font.pixelSize: dist === 0 ? 44 : (dist === 1 ? 30 : 22)
+                        font.weight: dist === 0 ? Font.Normal : Font.Light
+                        opacity: dist === 0 ? 1.0 : (dist === 1 ? 0.30 : 0.12)
+                        color: Atmosphere.textColor
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        height: 56
+                    }
+                }
+
+                Rectangle {
+                    width: 1
+                    height: 200
+                    color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.1)
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                Tumbler {
+                    id: secondsTumbler
+                    model: 60
+                    visibleItemCount: 5
+                    height: 280
+                    Layout.fillWidth: true
+                    delegate: Text {
+                        readonly property int dist: Math.min(
+                            Math.abs(secondsTumbler.currentIndex - index),
+                            60 - Math.abs(secondsTumbler.currentIndex - index)
+                        )
+                        text: timerPage.pad2(modelData)
+                        font.pixelSize: dist === 0 ? 44 : (dist === 1 ? 30 : 22)
+                        font.weight: dist === 0 ? Font.Normal : Font.Light
+                        opacity: dist === 0 ? 1.0 : (dist === 1 ? 0.30 : 0.12)
+                        color: Atmosphere.textColor
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        height: 56
+                    }
+                }
+            }
+
+            // Active countdown display
+            Column {
+                visible: timerPage.running || timerPage.remainingSeconds > 0
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 48, 320)
+                spacing: 20
+
+                CutieLabel {
+                    text: timerPage.formatRemaining(timerPage.remainingSeconds)
+                    font.pixelSize: 56
+                    font.weight: Font.Normal
+                    anchors.horizontalCenter: parent.horizontalCenter
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 5
+                    radius: 3
+                    color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.14)
+
+                    Rectangle {
+                        height: parent.height
+                        radius: 3
+                        color: Atmosphere.accentColor
+                        width: timerPage.totalSeconds > 0
+                            ? parent.width * (timerPage.remainingSeconds / timerPage.totalSeconds)
+                            : 0
+                    }
+                }
+            }
+        }
+
+        // Bottom pill / circular controls (matching reference)
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 112
+
+            // Idle: centered pill Play button
+            Rectangle {
+                visible: !timerPage.running && timerPage.remainingSeconds === 0
+                width: 128
+                height: 60
+                radius: 30
+                anchors.centerIn: parent
+                color: Atmosphere.primaryColor
+                border.color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.12)
+                border.width: 1
+
+                Text {
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: 2
+                    text: "▶"
+                    font.pixelSize: 22
+                    color: Atmosphere.accentColor
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: timerPage.startTimerFromPickers()
+                }
+            }
+
+            // Running / Paused: Reset + Pause/Resume circular buttons
+            Row {
+                visible: timerPage.running || timerPage.remainingSeconds > 0
+                anchors.centerIn: parent
+                spacing: 72
+
+                Rectangle {
+                    width: 64
+                    height: 64
+                    radius: 32
+                    color: Atmosphere.primaryColor
+                    border.color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.12)
+                    border.width: 1
+
+                    Text {
                         anchors.centerIn: parent
-                        spacing: 8
-
-                        Tumbler {
-                            id: hoursTumbler
-                            model: 24
-                            visibleItemCount: 3
-                            height: 165
-                            Layout.preferredWidth: 64
-                            delegate: Text {
-                                text: timerPage.pad2(modelData)
-                                font.pixelSize: hoursTumbler.currentIndex === index ? 36 : 22
-                                font.bold: hoursTumbler.currentIndex === index
-                                opacity: hoursTumbler.currentIndex === index ? 1.0 : 0.25
-                                color: Atmosphere.textColor
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                                height: 55
-                            }
-                        }
-
-                        Text { text: ":"; color: Atmosphere.textColor; font.pixelSize: 34; opacity: 0.45 }
-
-                        Tumbler {
-                            id: minutesTumbler
-                            model: 60
-                            currentIndex: 5
-                            visibleItemCount: 3
-                            height: 165
-                            Layout.preferredWidth: 64
-                            delegate: Text {
-                                text: timerPage.pad2(modelData)
-                                font.pixelSize: minutesTumbler.currentIndex === index ? 36 : 22
-                                font.bold: minutesTumbler.currentIndex === index
-                                opacity: minutesTumbler.currentIndex === index ? 1.0 : 0.25
-                                color: Atmosphere.textColor
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                                height: 55
-                            }
-                        }
-
-                        Text { text: ":"; color: Atmosphere.textColor; font.pixelSize: 34; opacity: 0.45 }
-
-                        Tumbler {
-                            id: secondsTumbler
-                            model: 60
-                            visibleItemCount: 3
-                            height: 165
-                            Layout.preferredWidth: 64
-                            delegate: Text {
-                                text: timerPage.pad2(modelData)
-                                font.pixelSize: secondsTumbler.currentIndex === index ? 36 : 22
-                                font.bold: secondsTumbler.currentIndex === index
-                                opacity: secondsTumbler.currentIndex === index ? 1.0 : 0.25
-                                color: Atmosphere.textColor
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                                height: 55
-                            }
-                        }
-                    }
-                }
-
-                // Quick presets (only when idle)
-                RowLayout {
-                    visible: !timerPage.running && timerPage.remainingSeconds === 0
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    CutieButton { Layout.fillWidth: true; text: "1m"; onClicked: timerPage.setPresetMinutes(1) }
-                    CutieButton { Layout.fillWidth: true; text: "5m"; onClicked: timerPage.setPresetMinutes(5) }
-                    CutieButton { Layout.fillWidth: true; text: "10m"; onClicked: timerPage.setPresetMinutes(10) }
-                }
-
-                // Action buttons
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-
-                    CutieButton {
-                        Layout.fillWidth: true
-                        text: timerPage.running ? qsTr("Pause")
-                            : (timerPage.remainingSeconds > 0 ? qsTr("Resume") : qsTr("Start"))
-                        onClicked: {
-                            if (timerPage.running) {
-                                timerPage.running = false
-                            } else if (timerPage.remainingSeconds > 0) {
-                                timerPage.running = true
-                            } else {
-                                timerPage.startTimerFromPickers()
-                            }
-                        }
+                        text: "■"
+                        font.pixelSize: 20
+                        color: Atmosphere.accentColor
                     }
 
-                    CutieButton {
-                        Layout.fillWidth: true
-                        text: qsTr("Reset")
-                        enabled: timerPage.remainingSeconds > 0 || timerPage.running
+                    MouseArea {
+                        anchors.fill: parent
                         onClicked: {
                             timerPage.running = false
                             timerPage.remainingSeconds = 0
                             timerPage.totalSeconds = 0
                         }
+                    }
+                }
+
+                Rectangle {
+                    width: 64
+                    height: 64
+                    radius: 32
+                    color: Atmosphere.primaryColor
+                    border.color: Qt.alpha(Qt.color(Atmosphere.textColor), 0.12)
+                    border.width: 1
+
+                    Text {
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: timerPage.running ? 0 : 2
+                        text: timerPage.running ? "⏸" : "▶"
+                        font.pixelSize: 22
+                        color: Atmosphere.accentColor
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: timerPage.running = !timerPage.running
                     }
                 }
             }

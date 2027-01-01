@@ -20,12 +20,7 @@ Rectangle {
     anchors.horizontalCenter: parent.horizontalCenter
     height: layout.implicitHeight + padding * 2
     radius: 16
-    color: Qt.rgba(
-        Atmosphere.secondaryAlphaColor.r,
-        Atmosphere.secondaryAlphaColor.g,
-        Atmosphere.secondaryAlphaColor.b,
-        0.1
-    )
+    color: Qt.alpha(Qt.color(Atmosphere.secondaryAlphaColor), 0.14)
 
     ColumnLayout {
         id: layout
