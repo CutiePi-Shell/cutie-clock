@@ -17,11 +17,8 @@ AlarmManager::AlarmManager(QObject *parent)
 {
 	// Generate a tiny built-in WAV tone so alarms ring out-of-the-box without external files.
 	const QString tonePath = ensureAlarmToneFile();
-	if (!tonePath.isEmpty()) {
-		m_soundEffect.setSource(QUrl::fromLocalFile(tonePath));
-		m_soundEffect.setLoopCount(QSoundEffect::Infinite);
-		m_soundEffect.setVolume(0.9f);
-	}
+	if (!tonePath.isEmpty())
+		m_alarmToneUrl = QUrl::fromLocalFile(tonePath);
 
 	loadAlarms();
 	scheduleAllEnabledAlarms();
@@ -106,7 +103,6 @@ void AlarmManager::snooze(int minutes)
 
 void AlarmManager::dismiss()
 {
-	stopSound();
 	if (!m_ringing)
 		return;
 	m_ringing = false;
@@ -122,7 +118,6 @@ void AlarmManager::triggerAlert(const QString &title, const QString &timeText)
 	m_ringingTime = timeText;
 	emit ringingChanged();
 
-	startSound();
 	m_scheduler.sendNotification(title, timeText);
 }
 
@@ -221,18 +216,6 @@ void AlarmManager::scheduleAllEnabledAlarms()
 				QDateTime::fromSecsSinceEpoch(epoch));
 		}
 	}
-}
-
-void AlarmManager::startSound()
-{
-	if (m_soundEffect.source().isValid())
-		m_soundEffect.play();
-}
-
-void AlarmManager::stopSound()
-{
-	if (m_soundEffect.isPlaying())
-		m_soundEffect.stop();
 }
 
 // Generates a simple 1-second 880 Hz double-beep WAV file in AppDataLocation.

@@ -9,7 +9,6 @@ Build-Depends: pkg-kde-tools,
                qt6-base-dev,
                pkg-config,
                qt6-declarative-dev,
-               qt6-multimedia-dev,
                qt6-tools-dev-tools,
                qt6-tools-dev
 Standards-Version: 4.5.1
@@ -21,4 +20,5 @@ Pre-Depends: ${misc:Pre-Depends}
 Depends: ${misc:Depends},
          ${shlibs:Depends},
          qml6-module-cutie,
+         qml6-module-qtmultimedia
 Description: Cutie Clock app with alarm, stopwatch, and timer.

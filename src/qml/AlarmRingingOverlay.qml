@@ -1,5 +1,6 @@
 import Cutie
 import Cutie.Clock
+import QtMultimedia
 import QtQuick
 import QtQuick.Layouts
 
@@ -8,6 +9,34 @@ Rectangle {
     id: overlay
     visible: AlarmManager.ringing
     color: Qt.rgba(0, 0, 0, 0.88)
+
+    MediaPlayer {
+        id: alarmPlayer
+        source: AlarmManager.alarmToneUrl
+        loops: MediaPlayer.Infinite
+        audioOutput: AudioOutput {
+            volume: 0.9
+        }
+        onErrorOccurred: (error, errorString) => {
+            console.error("[AlarmRingingOverlay] Audio error:", errorString)
+        }
+    }
+
+    Connections {
+        target: AlarmManager
+        function onRingingChanged() {
+            if (AlarmManager.ringing) {
+                alarmPlayer.play()
+            } else {
+                alarmPlayer.stop()
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        if (AlarmManager.ringing)
+            alarmPlayer.play()
+    }
 
     // Block clicks from reaching the page behind the overlay
     MouseArea {

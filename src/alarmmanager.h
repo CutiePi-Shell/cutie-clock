@@ -2,9 +2,9 @@
 
 #include <QDateTime>
 #include <QObject>
-#include <QSoundEffect>
 #include <QString>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantList>
 
 #include "alarmscheduler.h"
@@ -15,7 +15,7 @@
 //   - Keep a list of alarms and save/load them as JSON in AppDataLocation.
 //   - Ask AlarmScheduler to schedule/cancel a systemd D-Bus wake-up 25s early.
 //   - Check every second if an alarm's target time has arrived, then ring!
-//   - Play a looping alarm sound (Qt Multimedia QSoundEffect) and send a D-Bus notification.
+//   - Generate a built-in alarm WAV tone (played by QML QtMultimedia) and send a D-Bus notification.
 class AlarmManager : public QObject {
 	Q_OBJECT
 
@@ -25,6 +25,7 @@ class AlarmManager : public QObject {
 	Q_PROPERTY(QString ringingTime READ ringingTime NOTIFY ringingChanged)
 	Q_PROPERTY(QString wakeStatus READ wakeStatus NOTIFY wakeStatusChanged)
 	Q_PROPERTY(int wakeLeadSeconds READ wakeLeadSeconds CONSTANT)
+	Q_PROPERTY(QUrl alarmToneUrl READ alarmToneUrl CONSTANT)
 
 public:
 	explicit AlarmManager(QObject *parent = nullptr);
@@ -35,6 +36,7 @@ public:
 	QString ringingTime() const { return m_ringingTime; }
 	QString wakeStatus() const { return m_wakeStatus; }
 	int wakeLeadSeconds() const { return AlarmScheduler::kWakeLeadSeconds; }
+	QUrl alarmToneUrl() const { return m_alarmToneUrl; }
 
 	// Called from QML to manage alarms.
 	Q_INVOKABLE void addAlarm(int hour, int minute, const QString &label);
@@ -63,12 +65,10 @@ private:
 	void loadAlarms();
 	void saveAlarms() const;
 	void scheduleAllEnabledAlarms();
-	void startSound();
-	void stopSound();
 
 	AlarmScheduler m_scheduler;
 	QTimer m_checkTimer;
-	QSoundEffect m_soundEffect;
+	QUrl m_alarmToneUrl;
 
 	QVariantList m_alarms;
 	bool m_ringing = false;

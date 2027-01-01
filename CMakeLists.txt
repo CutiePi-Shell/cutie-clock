@@ -6,7 +6,7 @@ set(CMAKE_AUTOMOC ON)
 
 include(GNUInstallDirs)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Quick Qml DBus Multimedia)
+find_package(Qt6 REQUIRED COMPONENTS Core Quick Qml DBus)
 
 qt_standard_project_setup()
 
@@ -31,7 +31,6 @@ target_link_libraries(cutie-clock PUBLIC
     Qt::Quick
     Qt::Qml
     Qt::DBus
-    Qt::Multimedia
 )
 
 install(TARGETS cutie-clock RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
